@@ -96,7 +96,7 @@
   }
 
   async function remoteManagerLogin() {
-    const email=cfg.managerLogin||emailFor('manager'),password=$('#manager-pin').value;
+    const email=$('#manager-email').value.trim(),password=$('#manager-pin').value;
     if(!password){showError('#manager-error','Enter the manager password.');return;}
     $('#manager-login').disabled=true;
     const auth=await client.auth.signInWithPassword({email,password});
@@ -159,7 +159,7 @@
   $('#manager-pin').setAttribute('autocomplete','current-password');
   $('#manager-pin').placeholder='Manager password';
   $('#manager-pin').removeAttribute('maxlength');
-  $('.demo').hidden=true;
+  $('#manager-email-field').hidden=false;$('.demo').hidden=true;
   $('#employee').onchange=buttonState;
   $('#pin').oninput=buttonState;
   loadTerminal();
