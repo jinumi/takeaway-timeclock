@@ -1,8 +1,7 @@
-// Supabase's publishable/anon key is designed for browser use; database access is
-// restricted by the row-level security policies in supabase/schema.sql.
+// Supabase's publishable key is safe for browser use; row-level security protects all records.
 window.SHIFTLINE_CONFIG = {
-  supabaseUrl: "",
-  supabaseAnonKey: "",
+  supabaseUrl: "https://atagkpzuuvmkxskocsho.supabase.co",
+  supabaseAnonKey: "sb_publishable_p42k2k4w4QpD_dpDNW77lg_1qV9hc5o",
   loginDomain: "staff.shiftline.test",
   managerLogin: "manager@staff.shiftline.test",
   employeeFunctionName: "create-employee"
