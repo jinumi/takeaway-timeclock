@@ -88,7 +88,7 @@
       client.from('manager_audit').select('id,employee_name,manager_name,reason,created_at').order('created_at',{ascending:false}).limit(100)
     ]);
     const err=people.error||shifts.error||audit.error;
-    if(err){showToast('Could not load manager records: '+err.message);return;}
+    if(err){toast('Could not load manager records: '+err.message);return;}
     setStaff(people.data||[]);setShifts(shifts.data||[]);
     $('#audit-table').innerHTML=(audit.data||[]).map(a=>`<tr><td>${a.employee_name}</td><td>${a.manager_name}</td><td>${new Date(a.created_at).toLocaleString('en-GB')}</td><td>${a.reason}</td></tr>`).join('');
     $('#empty-audit').hidden=(audit.data||[]).length>0;
@@ -96,7 +96,7 @@
   }
 
   async function remoteManagerLogin() {
-    const email=$('#manager-email').value.trim(),password=$('#manager-pin').value;
+    const email=$('#manager-email').value.trim(),password=$('#manager-pin').value;showError('#manager-error','');
     if(!password){showError('#manager-error','Enter the manager password.');return;}
     $('#manager-login').disabled=true;
     const auth=await client.auth.signInWithPassword({email,password});
@@ -106,7 +106,7 @@
     if(profile.error||!profile.data||profile.data.role!=='manager'||!profile.data.active){
       await client.auth.signOut();showError('#manager-error','This account does not have manager access.');return;
     }
-    hide($('#manager-login'));$('#manager-pin').value='';showToast('Manager access enabled.');await loadManagerData();if(queuedCorrection){const id=queuedCorrection;queuedCorrection=null;correction(id);}
+    hide($('#manager-login'));$('#manager-pin').value='';toast('Manager access enabled.');await loadManagerData();if(queuedCorrection){const id=queuedCorrection;queuedCorrection=null;correction(id);}
   }
 
   function fillCorrectionShifts() {
@@ -121,7 +121,7 @@
     if(!date||!start||!end||!$('#correct-shift').value||!reason||!Number.isFinite(rate)||rate<0){showError('#correct-error','Complete each field and add a reason.');return;}
     const result=await client.rpc('manager_correct_shift',{p_shift_id:$('#correct-shift').value,p_clock_in:start,p_clock_out:end,p_hourly_rate:rate,p_reason:reason});
     if(result.error){showError('#correct-error',result.error.message);return;}
-    hide($('#save-correction'));await loadManagerData();showToast('Correction saved. Original clock records remain preserved.');
+    hide($('#save-correction'));await loadManagerData();toast('Correction saved. Original clock records remain preserved.');
   }
 
   correction = function(id) {
@@ -148,12 +148,12 @@
       const result=await client.functions.invoke(cfg.employeeFunctionName||'create-employee',{body:{name:person.name,login_name:person.login,pin:person.pin,hourly_rate:person.rate}});
       button.disabled=false;
       if(result.error||result.data?.error){showError('#employee-error','Could not add employee: '+(result.data?.error||result.error?.message||'Check the manager setup.'));return;}
-      hide(button);$('#new-employee-name').value='';$('#new-employee-login').value='';$('#new-employee-pin').value='';$('#new-employee-rate').value='';showToast('Employee added. Share their login and PIN privately.');await loadManagerData();
+      hide(button);$('#new-employee-name').value='';$('#new-employee-login').value='';$('#new-employee-pin').value='';$('#new-employee-rate').value='';toast('Employee added. Share their login and PIN privately.');await loadManagerData();
     },
     async remove(id){
       const result=await client.rpc('manager_set_employee_active',{p_employee_id:id,p_active:false});
-      if(result.error){showToast('Could not remove employee: '+result.error.message);return;}
-      await loadManagerData();showToast('Employee removed from the active roster.');
+      if(result.error){toast('Could not remove employee: '+result.error.message);return;}
+      await loadManagerData();toast('Employee removed from the active roster.');
     }
   };
   $('#manager-pin').setAttribute('autocomplete','current-password');
@@ -166,5 +166,5 @@
   setInterval(()=>{if(terminalToken&&!remoteManager)loadTerminal();},60000);
   $('.manager-profile').title='Select to sign out of manager access';
   $('.manager-profile').style.cursor='pointer';
-  $('.manager-profile').onclick=async()=>{if(!remoteManager)return;await client.auth.signOut();remoteManager=false;manager=false;$('#manage-employees').hidden=true;$('#employee-management').hidden=true;changeView('clock');await loadTerminal();showToast('Manager signed out.');};
+  $('.manager-profile').onclick=async()=>{if(!remoteManager)return;await client.auth.signOut();remoteManager=false;manager=false;$('#manage-employees').hidden=true;$('#employee-management').hidden=true;changeView('clock');await loadTerminal();toast('Manager signed out.');};
 })();
