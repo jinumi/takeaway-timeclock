@@ -1,10 +1,35 @@
 # Shiftline — Takeaway Timeclock
 
-A responsive timeclock and payroll dashboard. It can run as a local sample-data demo or connect to Supabase for shared cloud records. Supabase is the database service used here, similar to Firebase, with relational tables and manager-controlled access.
+A staff timeclock and payroll dashboard for one takeaway location. The live site uses GitHub Pages for the app and Supabase for shared accounts, attendance records, and payroll data.
 
-## Demo mode
+## Live site
 
-Open `index.html` in a browser. Demo changes stay in that browser's local storage.
+Open [Shiftline](https://jinumi.github.io/takeaway-timeclock/).
+
+Supabase project: `atagkpzuuvmkxskocsho`
+
+The database schema and security policies are installed. The manager account is linked to the manager role, the `create-employee` Edge Function is deployed, and one shop terminal is registered. The shop computer still needs the terminal key entered once before it can show the employee roster or record clock-ins.
+
+## First-time shop setup
+
+1. Open the live site on the dedicated shop computer.
+2. Enter the terminal key provided privately by the project owner, then select **Connect terminal**. The key is saved in that computer's browser storage.
+3. Select **Manager access** and sign in with the manager email below and the password chosen when the manager Auth account was created.
+4. Open **Team overview → Manage employees → Add employee**. Create a unique login name, a six-digit PIN, and the agreed hourly rate for each person. Share their login and PIN privately.
+5. Use **Team overview** to review attendance. Use **Payroll report** to review monthly totals and export a CSV.
+6. To remove an employee, use **Manage employees**. Removal deactivates their roster access while preserving payroll history. They must be clocked out first.
+
+Manager email: `manager@staff.shiftline.test`
+
+## Keep credentials private
+
+This repository is public. Do not add the manager password, employee PINs, terminal key, or Supabase service-role key to this README, website files, commit history, or GitHub. The terminal key authorizes a computer to record attendance; keep it only with the project owner and enter it on the dedicated shop device. If a credential is exposed, rotate it in Supabase and re-pair the terminal as needed.
+
+The browser configuration contains only the Supabase publishable key. Row-level security protects database records, and the service-role key is used only by the server-side employee-creation function.
+
+## Local demo
+
+Open `index.html` directly to try the offline sample-data demo. Demo changes stay in that browser's local storage and are not sent to Supabase. These sample PINs work only in demo mode:
 
 - Ahmed Hassan: `618427`
 - Sara Khan: `729064`
@@ -13,33 +38,18 @@ Open `index.html` in a browser. Demo changes stay in that browser's local storag
 - Omar Ali: `551308`
 - Demo manager: `246810`
 
-## Live mode setup
-
-1. Create a Supabase project and copy its project URL and publishable (anon) key into `config.js`. Never put a service-role key in this website.
-2. Run `supabase/schema.sql` in the project's SQL Editor. It creates the employee roster, terminal registry, immutable clock records, manager corrections, row-level security, and server-side clock functions.
-3. In Supabase Auth, turn off public sign-ups and create a manager account. Add its user to `public.employees` with the `manager` role. For example:
-
-   `insert into public.employees(user_id, login_name, display_name, role, hourly_rate) select id, 'manager', 'Jordan Miller', 'manager', 0 from auth.users where email = 'manager@staff.shiftline.test';`
-
-   Use an address such as `manager@staff.shiftline.test`; set the same domain in `config.js` if you choose a different one.
-4. Deploy the employee creation function from this folder with the Supabase CLI after linking the project: `supabase functions deploy create-employee --project-ref YOUR_PROJECT_REF`. Supabase supplies the service-role key to the function server-side. The website never receives it.
-5. Sign in with the manager account and add employees from **Team overview → Manage employees**. Enter a unique login name, a six-digit PIN, and hourly rate. Give each employee their login and PIN privately. Removing an employee deactivates their roster access while retaining payroll history. An employee must be clocked out before removal.
-6. Generate a long random terminal key. Insert its bcrypt hash in `public.clock_terminals` (store the raw key securely for entry on the shop computer):
-
-   `insert into public.clock_terminals(name, token_hash) values ('Takeaway terminal', extensions.crypt('PASTE-LONG-RANDOM-KEY-HERE', extensions.gen_salt('bf')));`
-
-7. Enter the terminal key once on the takeaway computer. Do not put the terminal key in `config.js` or GitHub.
-
-The terminal key is stored in that computer's browser storage. Keep the computer in kiosk mode and do not let staff use developer tools. The manager account uses its own email and password.
-
 ## Live security model
 
-- Supabase Auth identifies each staff member and manager.
-- The PIN/password is checked by Supabase Auth, not by the website.
-- Clock actions run in Postgres and use server time.
-- Only a paired terminal can clock in or out; no browser client can directly edit or delete shifts.
-- Managers can append a correction with a required reason. Original clock records remain stored, and a manager-only audit report records each correction.
-- Manager-only employee creation runs in a Supabase Edge Function; removal deactivates the employee without deleting attendance records.
-- Row-level security limits staff to their own records and managers to team records.
+- Supabase Auth verifies employee PINs and the manager password.
+- Only the paired terminal can request employee roster data or submit clock actions.
+- Clock-in and clock-out timestamps come from the database server.
+- Clients cannot directly edit or delete attendance records.
+- Managers can append corrections with a required reason; the original record remains available in the audit history.
+- Employees can be added through the manager-only Edge Function and removed by deactivating their account.
+- Row-level security limits employees to their own records and managers to team records.
 
-The live database becomes available after a Supabase project is created, its URL/key and manager login are entered, the schema and Edge Function are deployed, and the shop terminal is paired.
+## Project files
+
+- `supabase/schema.sql`: database tables, row-level security, clock RPCs, correction audit, and employee deactivation.
+- `supabase/functions/create-employee/index.ts`: manager-only employee account creation.
+- `config.js`: public Supabase URL and publishable key. Never put a service-role key here.
