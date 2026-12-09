@@ -241,3 +241,24 @@ join public.employees e on e.user_id = s.employee_id
 join public.employees m on m.user_id = sc.manager_id;
 
 grant select on public.manager_audit to authenticated;
+
+create or replace function public.manager_set_employee_active(p_employee_id uuid, p_active boolean)
+returns void
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  if (select auth.uid()) is null or not (select public.is_manager()) then
+    raise exception 'Manager access is required.';
+  end if;
+  if not exists (select 1 from public.employees e where e.user_id=p_employee_id and e.role='employee') then
+    raise exception 'Employee not found.';
+  end if;
+  if not p_active and exists (select 1 from public.shift_records s where s.employee_id=p_employee_id and s.clock_out is null) then
+    raise exception 'Clock the employee out before removing them from the roster.';
+  end if;
+  update public.employees set active=p_active where user_id=p_employee_id and role='employee';
+end;
+$$;
+revoke all on function public.manager_set_employee_active(uuid,boolean) from public, anon;
+grant execute on function public.manager_set_employee_active(uuid,boolean) to authenticated;
