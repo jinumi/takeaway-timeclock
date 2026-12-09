@@ -14,12 +14,10 @@ The database schema and security policies are installed. The manager account is 
 
 1. Open the live site on the dedicated shop computer.
 2. Enter the terminal key provided privately by the project owner, then select **Connect terminal**. The key is saved in that computer's browser storage.
-3. Select **Manager access** and sign in with the manager email below and the password chosen when the manager Auth account was created.
+3. Select **Manager access** and enter the manager email used for the manager account and the password chosen when the manager Auth account was created.
 4. Open **Team overview → Manage employees → Add employee**. Create a unique login name, a six-digit PIN, and the agreed hourly rate for each person. Share their login and PIN privately.
 5. Use **Team overview** to review attendance. Use **Payroll report** to review monthly totals and export a CSV.
 6. To remove an employee, use **Manage employees**. Removal deactivates their roster access while preserving payroll history. They must be clocked out first.
-
-Manager email: `manager@staff.shiftline.test`
 
 ## Keep credentials private
 
