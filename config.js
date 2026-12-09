@@ -4,5 +4,6 @@ window.SHIFTLINE_CONFIG = {
   supabaseUrl: "",
   supabaseAnonKey: "",
   loginDomain: "staff.shiftline.test",
-  managerLogin: "manager@staff.shiftline.test"
+  managerLogin: "manager@staff.shiftline.test",
+  employeeFunctionName: "create-employee"
 };

@@ -15,7 +15,7 @@
     staff.splice(0, staff.length, ...rows.map((r,i) => ({
       id:r.user_id, login_name:r.login_name, name:r.display_name,
       initials:initials(r.display_name), color:colors[i % colors.length],
-      pin:'', rate:Number(r.hourly_rate || 0)
+      pin:'', rate:Number(r.hourly_rate || 0), active:r.active!==false
     })));
   };
   const setShifts = rows => {
@@ -83,7 +83,7 @@
 
   async function loadManagerData() {
     const [people,shifts,audit]=await Promise.all([
-      client.from('employees').select('user_id,display_name,login_name,hourly_rate,active').eq('role','employee').eq('active',true).order('display_name'),
+      client.from('employees').select('user_id,display_name,login_name,hourly_rate,active').eq('role','employee').order('display_name'),
       client.from('effective_shifts').select('id,employee_id,display_name,clock_in,clock_out,hourly_rate,corrected').order('clock_in',{ascending:false}),
       client.from('manager_audit').select('id,employee_name,manager_name,reason,created_at').order('created_at',{ascending:false}).limit(100)
     ]);
@@ -92,7 +92,7 @@
     setStaff(people.data||[]);setShifts(shifts.data||[]);
     $('#audit-table').innerHTML=(audit.data||[]).map(a=>`<tr><td>${a.employee_name}</td><td>${a.manager_name}</td><td>${new Date(a.created_at).toLocaleString('en-GB')}</td><td>${a.reason}</td></tr>`).join('');
     $('#empty-audit').hidden=(audit.data||[]).length>0;
-    remoteManager=true;manager=true;render();
+    remoteManager=true;manager=true;$('#manage-employees').hidden=false;$('#employee-management').hidden=false;render();
   }
 
   async function remoteManagerLogin() {
@@ -142,6 +142,20 @@
   $('#save-correction').onclick=remoteCorrection;
   $('#correct-employee').onchange=()=>{const e=staff.find(x=>x.id===$('#correct-employee').value);if(e)$('#correct-rate').value=e.rate;fillCorrectionShifts();};
   $('#correct-date').onchange=fillCorrectionShifts;
+  window.remoteEmployeeManager={
+    async add(person){
+      const button=$('#save-employee');button.disabled=true;showError('#employee-error','Adding employee…');
+      const result=await client.functions.invoke(cfg.employeeFunctionName||'create-employee',{body:{name:person.name,login_name:person.login,pin:person.pin,hourly_rate:person.rate}});
+      button.disabled=false;
+      if(result.error||result.data?.error){showError('#employee-error','Could not add employee: '+(result.data?.error||result.error?.message||'Check the manager setup.'));return;}
+      hide(button);$('#new-employee-name').value='';$('#new-employee-login').value='';$('#new-employee-pin').value='';$('#new-employee-rate').value='';showToast('Employee added. Share their login and PIN privately.');await loadManagerData();
+    },
+    async remove(id){
+      const result=await client.rpc('manager_set_employee_active',{p_employee_id:id,p_active:false});
+      if(result.error){showToast('Could not remove employee: '+result.error.message);return;}
+      await loadManagerData();showToast('Employee removed from the active roster.');
+    }
+  };
   $('#manager-pin').setAttribute('autocomplete','current-password');
   $('#manager-pin').placeholder='Manager password';
   $('#manager-pin').removeAttribute('maxlength');
@@ -152,5 +166,5 @@
   setInterval(()=>{if(terminalToken&&!remoteManager)loadTerminal();},60000);
   $('.manager-profile').title='Select to sign out of manager access';
   $('.manager-profile').style.cursor='pointer';
-  $('.manager-profile').onclick=async()=>{if(!remoteManager)return;await client.auth.signOut();remoteManager=false;manager=false;changeView('clock');await loadTerminal();showToast('Manager signed out.');};
+  $('.manager-profile').onclick=async()=>{if(!remoteManager)return;await client.auth.signOut();remoteManager=false;manager=false;$('#manage-employees').hidden=true;$('#employee-management').hidden=true;changeView('clock');await loadTerminal();showToast('Manager signed out.');};
 })();
